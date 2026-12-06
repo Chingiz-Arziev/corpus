@@ -1,0 +1,315 @@
+// Corpus data model. Money is whole Telegram Stars (Int); file sizes are BigInt.
+// Every state machine is an enum; taxonomies that will grow (modality, license)
+// are plain strings validated by @corpus/shared, so adding one needs no migration.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  user
+  admin
+}
+
+enum UserStatus {
+  active
+  blocked
+}
+
+enum TonNetwork {
+  mainnet
+  testnet
+}
+
+enum DatasetStatus {
+  draft
+  pending_review
+  published
+  rejected
+  unlisted
+  blocked
+}
+
+enum FileKind {
+  data
+  sample
+}
+
+enum FileStatus {
+  pending
+  ready
+  failed
+}
+
+enum OrderStatus {
+  pending
+  paid
+  expired
+  refunded
+}
+
+enum PurchaseStatus {
+  active
+  revoked
+}
+
+enum EarningStatus {
+  pending
+  available
+  paid_out
+  reversed
+}
+
+model User {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  telegramId   BigInt     @unique @map("telegram_id")
+  username     String?
+  firstName    String     @map("first_name")
+  lastName     String?    @map("last_name")
+  photoUrl     String?    @map("photo_url")
+  languageCode String?    @map("language_code")
+  role         UserRole   @default(user)
+  status       UserStatus @default(active)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions    Session[]
+  wallet      Wallet?
+  proofNonces WalletProofNonce[]
+  datasets    Dataset[]
+  orders      Order[]            @relation("BuyerOrders")
+  sales       Order[]            @relation("SellerOrders")
+  purchases   Purchase[]
+  earnings    Earning[]
+  downloads   DownloadEvent[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+/// One refresh token. Rotating a token revokes the row and creates a sibling in
+/// the same family; presenting a revoked token revokes the whole family.
+model Session {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+/// A TON wallet whose ownership the user proved with ton_proof.
+model Wallet {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  userId     String     @unique @map("user_id") @db.Uuid
+  network    TonNetwork
+  /// Raw form, "workchain:hex", lowercase.
+  address    String
+  publicKey  String     @map("public_key")
+  verifiedAt DateTime   @map("verified_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([network, address])
+  @@map("wallets")
+}
+
+/// Single-use value the wallet signs inside ton_proof.
+model WalletProofNonce {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  payload   String    @unique
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("wallet_proof_nonces")
+}
+
+model Dataset {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  sellerId             String        @map("seller_id") @db.Uuid
+  title                String
+  summary              String        @default("")
+  description          String        @default("")
+  modality             String        @default("text")
+  languages            String[]      @default([])
+  tags                 String[]      @default([])
+  format               String        @default("")
+  license              String        @default("ai_training")
+  licenseNotes         String        @default("") @map("license_notes")
+  priceStars           Int           @default(0) @map("price_stars")
+  rowsCount            BigInt?       @map("rows_count")
+  containsPersonalData Boolean       @default(false) @map("contains_personal_data")
+  rightsConfirmed      Boolean       @default(false) @map("rights_confirmed")
+  status               DatasetStatus @default(draft)
+  rejectionReason      String?       @map("rejection_reason")
+  salesCount           Int           @default(0) @map("sales_count")
+  publishedAt          DateTime?     @map("published_at") @db.Timestamptz(3)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  seller    User            @relation(fields: [sellerId], references: [id])
+  files     DatasetFile[]
+  orders    Order[]
+  purchases Purchase[]
+  earnings  Earning[]
+  downloads DownloadEvent[]
+
+  @@index([sellerId, createdAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, salesCount(sort: Desc), id(sort: Desc)])
+  @@index([status, priceStars, id])
+  @@map("datasets")
+}
+
+model DatasetFile {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  datasetId   String     @map("dataset_id") @db.Uuid
+  kind        FileKind
+  status      FileStatus @default(pending)
+  storageKey  String     @unique @map("storage_key")
+  fileName    String     @map("file_name")
+  contentType String     @map("content_type")
+  sizeBytes   BigInt     @map("size_bytes")
+  sha256      String?
+  /// First rows of a sample, ready to render. Null for data files.
+  preview     Json?
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  dataset   Dataset         @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  downloads DownloadEvent[]
+
+  @@unique([datasetId, kind])
+  @@map("dataset_files")
+}
+
+/// A buyer's intent to pay. Amounts are frozen when the order is created, so a
+/// later price change cannot alter what an open invoice charges.
+model Order {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  buyerId          String      @map("buyer_id") @db.Uuid
+  sellerId         String      @map("seller_id") @db.Uuid
+  datasetId        String      @map("dataset_id") @db.Uuid
+  status           OrderStatus @default(pending)
+  priceStars       Int         @map("price_stars")
+  feeStars         Int         @map("fee_stars")
+  netStars         Int         @map("net_stars")
+  /// Telegram's id for the payment; unique, which makes fulfilment idempotent.
+  telegramChargeId String?     @unique @map("telegram_charge_id")
+  expiresAt        DateTime    @map("expires_at") @db.Timestamptz(3)
+  paidAt           DateTime?   @map("paid_at") @db.Timestamptz(3)
+  refundedAt       DateTime?   @map("refunded_at") @db.Timestamptz(3)
+  refundReason     String?     @map("refund_reason")
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  buyer    User      @relation("BuyerOrders", fields: [buyerId], references: [id])
+  seller   User      @relation("SellerOrders", fields: [sellerId], references: [id])
+  dataset  Dataset   @relation(fields: [datasetId], references: [id])
+  purchase Purchase?
+  earning  Earning?
+
+  @@index([buyerId, datasetId, status])
+  @@index([status, expiresAt])
+  @@map("orders")
+}
+
+/// The right to download a dataset. One row per buyer and dataset, reused if the
+/// buyer pays again after a refund.
+model Purchase {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  datasetId  String         @map("dataset_id") @db.Uuid
+  orderId    String         @unique @map("order_id") @db.Uuid
+  priceStars Int            @map("price_stars")
+  status     PurchaseStatus @default(active)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id])
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, datasetId])
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("purchases")
+}
+
+/// What a seller earned from one paid order. Held until `availableAt`, which
+/// matches the period Telegram keeps Stars before they can be withdrawn.
+model Earning {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  sellerId    String        @map("seller_id") @db.Uuid
+  datasetId   String        @map("dataset_id") @db.Uuid
+  orderId     String        @unique @map("order_id") @db.Uuid
+  grossStars  Int           @map("gross_stars")
+  feeStars    Int           @map("fee_stars")
+  netStars    Int           @map("net_stars")
+  status      EarningStatus @default(pending)
+  availableAt DateTime      @map("available_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  seller  User    @relation(fields: [sellerId], references: [id])
+  dataset Dataset @relation(fields: [datasetId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
+
+  @@index([sellerId, createdAt(sort: Desc)])
+  @@index([status, availableAt])
+  @@map("earnings")
+}
+
+/// Every issued download link for a private file.
+model DownloadEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  datasetId String   @map("dataset_id") @db.Uuid
+  fileId    String   @map("file_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id])
+  dataset Dataset     @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  file    DatasetFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([datasetId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("download_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Null for actions taken by the system (payment webhooks, scheduled jobs).
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

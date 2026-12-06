@@ -1,0 +1,33 @@
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-block-end: var(--space-4);
+  border-radius: 50%;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.text {
+  max-width: 340px;
+  margin-block-start: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.action {
+  margin-block-start: var(--space-5);
+}

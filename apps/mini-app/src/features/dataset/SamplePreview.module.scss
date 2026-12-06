@@ -1,0 +1,60 @@
+.sample-preview {
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.table {
+  // At least as wide as the card, so the header band and row lines reach its edge.
+  min-width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+
+  th,
+  td {
+    max-width: 260px;
+    padding: 6px var(--space-3);
+    border-block-end: 1px solid var(--color-border);
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  th {
+    position: sticky;
+    inset-block-start: 0;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
+
+  tr:last-child td {
+    border-block-end: 0;
+  }
+}
+
+.text {
+  max-height: 320px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}

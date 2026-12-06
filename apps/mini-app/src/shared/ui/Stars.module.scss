@@ -1,0 +1,28 @@
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.icon {
+  color: var(--color-star);
+}
+
+.free {
+  color: var(--color-success);
+}
+
+.size-sm {
+  font-size: var(--text-sm);
+}
+
+.size-md {
+  font-size: var(--text-md);
+}
+
+.size-lg {
+  font-size: var(--text-xl);
+}

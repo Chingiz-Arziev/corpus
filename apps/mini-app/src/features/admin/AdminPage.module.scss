@@ -1,0 +1,79 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.tile-label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.tile-value {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.item-title {
+  color: var(--color-text);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.item-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.item-text {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.sheet-target {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sheet-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}

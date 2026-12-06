@@ -1,0 +1,33 @@
+# Netlify hosts the Mini App only: static files behind HTTPS.
+# The API needs a long-running server, PostgreSQL and a disk, so it runs elsewhere
+# (see the Dockerfile and the "Развёртывание" section of README.md).
+#
+# In the Netlify site settings set one environment variable before the first build:
+#   VITE_API_URL = https://<address of the deployed API>
+
+[build]
+  command = "node scripts/netlify-build.mjs"
+  publish = "apps/mini-app/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The Mini App is a single-page application: unknown paths load index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# File names under /assets contain a content hash, so they never change.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# TON wallets fetch the manifest from their own pages.
+[[headers]]
+  for = "/tonconnect-manifest.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+# No X-Frame-Options here on purpose: Telegram Web opens Mini Apps in a frame.

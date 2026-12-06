@@ -1,0 +1,17 @@
+.content {
+  padding-block-end: calc(var(--nav-height) + var(--safe-bottom));
+}
+
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  color: var(--color-text-secondary);
+
+  > :first-child {
+    color: var(--color-accent);
+  }
+}

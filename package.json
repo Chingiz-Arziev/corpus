@@ -1,0 +1,32 @@
+{
+  "name": "corpus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "node apps/api/scripts/setup-env.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:link": "node apps/api/scripts/dev-link.mjs",
+    "seed": "node apps/api/scripts/seed.mjs",
+    "build": "npm run build -w @corpus/shared && npm run build -w @corpus/api && npm run build -w @corpus/mini-app",
+    "typecheck": "npm run build -w @corpus/shared && npm run typecheck -w @corpus/api && npm run typecheck -w @corpus/mini-app",
+    "test": "npm run build -w @corpus/shared && npm run test -w @corpus/shared && npm run test -w @corpus/api && npm run test -w @corpus/mini-app",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

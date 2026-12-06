@@ -1,0 +1,53 @@
+.region {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  inset-block-end: calc(var(--nav-height) + var(--safe-bottom) + var(--space-3));
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-4);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 480px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: #101828;
+  box-shadow: var(--shadow-raised);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  animation: appear 0.2s ease-out;
+
+  svg {
+    flex: none;
+    margin-block-start: 1px;
+  }
+}
+
+:global(:root[data-theme='dark']) .toast {
+  background: #2a3140;
+}
+
+.tone-success svg {
+  color: #5ad38f;
+}
+
+.tone-error svg {
+  color: #ff8a80;
+}
+
+.tone-info svg {
+  color: #9db8ff;
+}
+
+@keyframes appear {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
